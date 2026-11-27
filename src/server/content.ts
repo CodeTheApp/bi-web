@@ -7,10 +7,10 @@ import { createSupabasePublic } from "@/shared/api/supabase/server";
 import { demoAllowed } from "@/server/admin/repo";
 import { getDemoAdminStore } from "@/server/admin/repo-demo";
 
-/** Tags de cache: publicar no painel chama revalidateTag(tag) e o site atualiza. */
+/** Tags invalidadas quando o painel publica alterações. */
 export const TAGS = { content: "content", projects: "projects" } as const;
 
-/** Modo demonstração do painel (sem Supabase): o site mostra o que foi publicado lá, enquanto o servidor estiver de pé. */
+/** Retorna o conteúdo publicado no painel de demonstração. */
 function fromDemo(): SiteContent | null {
   if (!demoAllowed()) return null;
   const d = getDemoAdminStore();

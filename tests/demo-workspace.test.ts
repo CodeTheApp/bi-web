@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/shared/api/supabase/env", () => ({ hasSupabase: false }));
+vi.mock("@/server/demo-file", () => ({ readDemo: () => null, writeDemo: () => {} }));
 import { demoRepo, type DemoStore } from "@/server/admin/repo-demo";
 import { demoWorkspaceKey, getDemoDataMode, getDemoWorkspaceStatus, setDemoDataMode } from "@/server/demo-workspace";
 import { sectionSchema } from "@/entities/site-content";

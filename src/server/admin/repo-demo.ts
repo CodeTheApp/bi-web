@@ -1,5 +1,5 @@
 import "server-only";
-import { normalizeSettings, normalizeSectionOrder, SECTION_KEYS, SECTION_NAMES, sectionSchema } from "@/entities/site-content";
+import { normalizeSettings, normalizeSectionOrder, SECTION_KEYS, SECTION_NAMES, sectionSchema, type SectionKey } from "@/entities/site-content";
 import { seedContent } from "@/entities/site-content";
 import { canonicalMediaCategory, DEFAULT_MEDIA_CATEGORIES, initialMediaCategory, mediaCategories, mediaCategoryKey, mediaCategoryNameSchema, mediaName } from "@/entities/media";
 import { sectionUsesMedia } from "@/entities/site-content";
@@ -8,10 +8,11 @@ import type { AdminProject, AdminUser, ListItem, MediaItem, Message, SectionRow,
 import { getDemoDataMode, type DemoDataMode } from "@/server/demo-workspace";
 import { publishAdminEvent } from "@/server/admin-events/event-bus";
 import type { AdminLiveTopic } from "@/shared/model/admin-live";
+import { readDemo, writeDemo } from "@/server/demo-file";
 
 /**
- * Modo demonstração: dados de exemplo em memória, para ver e testar o painel sem Supabase.
- * Some ao reiniciar o servidor. Nunca é usado em produção (ver demoAllowed).
+ * Modo demonstração: dados de exemplo para testar o painel sem Supabase.
+ * Seções da home são gravadas no disco local. O restante deste repositório vive em memória.
  */
 export type DemoStore = Store;
 type Store = {
@@ -86,6 +87,7 @@ function seed(): Store {
 
 const clone = <T,>(x: T): T => structuredClone(x);
 const g = globalThis as unknown as { __biDemo?: Store; __biDemoEmpty?: Store };
+const sectionFile = (mode: DemoDataMode) => `demo-workspace-sections-${mode}.json`;
 const DEMO_ID = "u1";
 const defaultIdentity: Me = { id: DEMO_ID, name: "Camila de Lelis", email: "camila@brasiliailuminacao.com.br", role: "admin" };
 const currentUser = (store: Store): Me => {
@@ -106,18 +108,38 @@ function seedUsers(store: Store) {
   store.usersSeedVersion = 1;
 }
 
+function initialSection(key: SectionKey, mode: DemoDataMode): SectionRow {
+  const section = mode === "empty" ? sectionSchema.parse({ visible: false }) : seedContent.sections[key];
+  return { key, draft: clone(section), published: clone(section), status: "publicado" };
+}
+
+function restoreSections(mode: DemoDataMode, defaults: SectionRow[]): SectionRow[] {
+  const saved = readDemo<SectionRow[]>(sectionFile(mode));
+  if (!Array.isArray(saved)) return defaults;
+  const defaultRows = new Map(defaults.map((row) => [row.key, row]));
+  const savedRows = new Map<SectionKey, SectionRow>();
+  for (const row of saved) {
+    if (!row || !defaultRows.has(row.key) || (row.status !== "rascunho" && row.status !== "publicado")) continue;
+    const draft = sectionSchema.safeParse(row.draft);
+    const published = sectionSchema.safeParse(row.published);
+    if (draft.success && published.success) savedRows.set(row.key, { key: row.key, draft: draft.data, published: published.data, status: row.status });
+  }
+  return normalizeSectionOrder([...savedRows.keys()]).map((key) => savedRows.get(key) ?? defaultRows.get(key)!);
+}
+
 /** Examples preserve the existing store. Empty lists and edits live in a separate workspace. */
 export function getDemoAdminStore(mode: DemoDataMode = getDemoDataMode()): Store {
   if (mode === "examples") {
-    const store = g.__biDemo ??= seed();
-    seedUsers(store);
-    return store;
+    if (!g.__biDemo) {
+      const store = seed();
+      store.sections = restoreSections(mode, store.sections);
+      g.__biDemo = store;
+    }
+    seedUsers(g.__biDemo);
+    return g.__biDemo;
   }
   if (!g.__biDemoEmpty) {
-    const sections = SECTION_KEYS.map((key): SectionRow => {
-      const empty = sectionSchema.parse({ visible: false });
-      return { key, draft: clone(empty), published: clone(empty), status: "publicado" };
-    });
+    const sections = restoreSections(mode, SECTION_KEYS.map((key) => initialSection(key, mode)));
     g.__biDemoEmpty = { sections, settings: clone(seedContent.settings), projects: [], media: [], mediaCategoryNames: [], testimonials: [], faqs: [], threads: [], users: [], log: [], identity: clone(currentUser(getDemoAdminStore("examples"))) };
   }
   return g.__biDemoEmpty;
@@ -136,9 +158,11 @@ export function demoRepo(): AdminRepo {
   }
   // Keep existing drafts when new editable sections are introduced during development.
   const sectionRows = new Map(S.sections.map((row) => [row.key, row]));
-  S.sections = normalizeSectionOrder(S.sections.map((row) => row.key)).map((key) => sectionRows.get(key) ?? {
-    key, draft: clone(seedContent.sections[key]), published: clone(seedContent.sections[key]), status: "publicado",
-  });
+  S.sections = normalizeSectionOrder(S.sections.map((row) => row.key)).map((key) => sectionRows.get(key) ?? initialSection(key, mode));
+  const saveSections = (sections: SectionRow[]) => {
+    writeDemo(sectionFile(mode), sections);
+    S.sections = sections;
+  };
   const summary = (t: Thread) => {
     const l = t.messages[t.messages.length - 1];
     t.lastAt = l.at;
@@ -177,18 +201,18 @@ export function demoRepo(): AdminRepo {
     sections: async () => clone(S.sections),
     async reorderSections(keys) {
       const rows = new Map(S.sections.map((row) => [row.key, row]));
-      S.sections = normalizeSectionOrder(keys).map((key) => rows.get(key)!);
+      saveSections(normalizeSectionOrder(keys).map((key) => rows.get(key)!));
     },
     async saveSection(key, draft, publish) {
-      const r = S.sections.find((s) => s.key === key)!;
-      r.draft = sectionSchema.parse(draft);
-      r.status = publish ? "publicado" : "rascunho";
-      if (publish) r.published = clone(r.draft);
+      const clean = sectionSchema.parse(draft);
+      saveSections(S.sections.map((row) => row.key !== key ? row : {
+        ...row, draft: clean, status: publish ? "publicado" : "rascunho", published: publish ? clone(clean) : row.published,
+      }));
     },
     async setSectionVisible(key, visible) {
-      const r = S.sections.find((s) => s.key === key)!;
-      r.draft.visible = visible;
-      r.published.visible = visible;
+      saveSections(S.sections.map((row) => row.key !== key ? row : {
+        ...row, draft: { ...row.draft, visible }, published: { ...row.published, visible },
+      }));
     },
 
     settings: async () => clone(normalizeSettings(S.settings)),

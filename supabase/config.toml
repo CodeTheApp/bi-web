@@ -1,0 +1,62 @@
+project_id = "brasilia-iluminacao"
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[realtime]
+enabled = true
+
+[studio]
+port = 54323
+api_url = "http://127.0.0.1"
+
+[local_smtp]
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[storage.buckets.avaliacao-media]
+public = true
+file_size_limit = "50MiB"
+
+[storage.s3_protocol]
+enabled = true
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = [
+  "http://localhost:3000/admin/auth/confirm**",
+  "http://localhost:3000/admin/senha",
+  "http://localhost:3000/conta/entrar/retorno**",
+]
+minimum_password_length = 10
+
+[auth.email]
+enable_confirmations = true
+
+[auth.email.template.invite]
+subject = "Convite para o painel de teste"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.recovery]
+subject = "Redefina sua senha do painel de teste"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.confirmation]
+subject = "Seu código de acesso à loja de teste"
+content_path = "./supabase/templates/shop-code.html"
+
+[auth.email.template.magic_link]
+subject = "Seu código de acesso à loja de teste"
+content_path = "./supabase/templates/shop-code.html"

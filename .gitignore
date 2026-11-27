@@ -49,3 +49,7 @@ next-env.d.ts
 
 # dados do cliente (catálogo importado da planilha) — nunca entram no repositório público
 /data/
+
+# estado local da CLI do Supabase
+/supabase/.branches/
+/supabase/.temp/

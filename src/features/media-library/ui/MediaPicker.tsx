@@ -31,7 +31,7 @@ function LibraryUploadQueue({ onDone, allowVideo = false }: { onDone?: (items: M
     validateFile={(file) => file.type.startsWith("image/") && file.size > IMAGE_UPLOAD_LIMIT ? { code: "file-too-large", message: "Envie imagens de até 15 MB." } : null}
     onUpload={async (file, helpers) => { const item = await uploadLibraryFile(file, helpers); uploaded.current.set(file, item); void qc.invalidateQueries({ queryKey: ["media"] }); void qc.invalidateQueries({ queryKey: ["dashboard"] }); }}
     onComplete={(files) => { const fresh = files.filter((file) => !delivered.current.has(file) && uploaded.current.has(file)); fresh.forEach((file) => delivered.current.add(file)); const items = fresh.map((file) => uploaded.current.get(file)!); if (items.length) { onDone?.(items); toast.success(items.length === 1 ? "Arquivo enviado para a biblioteca" : `${items.length} arquivos enviados`); } }} />
-    <p className="library-upload-help">{allowVideo ? "Imagens de até 15 MB são otimizadas antes do envio. Vídeos: MP4, WebM ou MOV, até 100 MB com S3; neste ambiente, até 2,5 MB." : "As imagens são otimizadas antes do envio. Você pode selecionar até 12 arquivos."}</p>
+    <p className="library-upload-help">{allowVideo ? "Imagens de até 15 MB são otimizadas antes do envio. Vídeos: MP4, WebM ou MOV. O limite depende do armazenamento configurado." : "As imagens são otimizadas antes do envio. Você pode selecionar até 12 arquivos."}</p>
     <p className="library-upload-help">Fechar este painel cancela os envios que ainda estiverem em andamento.</p>
   </div>;
 }

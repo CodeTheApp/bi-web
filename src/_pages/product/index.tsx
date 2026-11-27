@@ -12,11 +12,6 @@ import { getContent } from "@/server/content";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.brasiliailuminacao.com.br";
 
-// páginas geradas na primeira visita e guardadas até o produto mudar no painel
-export async function generateStaticParams() {
-  return [];
-}
-
 function summary(p: PublicProduct) {
   if (p.description) return p.description.slice(0, 160);
   const fin = new Set(p.variants.map((v) => v.options.acabamento).filter(Boolean)).size;

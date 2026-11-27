@@ -206,12 +206,13 @@ export async function createMediaCategory(name: string) {
 
 export async function createUpload(contentType: string, size: number) {
   return run(async () => {
-    await ctx();
+    const { repo } = await ctx();
     const policy = validateUpload("midia", contentType, size);
     if (!hasStorage()) {
+      if (repo.mode !== "demo") throw new Error("Configure o armazenamento de mídia para enviar arquivos.");
       // Images are resized again for inline mode; the final decoded payload is
       // checked by registerMedia. Videos cannot use that smaller-image fallback.
-      if (policy.video && size > INLINE_UPLOAD_LIMIT) throw new Error("Sem S3, envie arquivos de até 2,5 MB. Configure o armazenamento para vídeos maiores.");
+      if (policy.video && size > INLINE_UPLOAD_LIMIT) throw new Error("No modo demonstração, envie vídeos de até 2,5 MB.");
       return { mode: "inline" as const };
     } // demonstração: o navegador manda a imagem embutida
     return { mode: "s3" as const, ...(await presignUpload("midia", contentType, size)) };
@@ -228,7 +229,7 @@ export async function registerMedia(input: { url: string; key: string | null; wi
     }).parse(input);
     if (m.mimeType && !(m.kind === "video" ? VIDEO_UPLOAD_TYPES as readonly string[] : IMAGE_UPLOAD_TYPES as readonly string[]).includes(m.mimeType)) throw new Error("O formato não corresponde ao tipo do arquivo.");
     if (m.url.startsWith("data:")) {
-      if (repo.mode !== "demo") throw new Error("Configure o S3 para enviar fotos.");
+      if (repo.mode !== "demo") throw new Error("Configure o armazenamento de mídia para enviar arquivos.");
       if (m.key) throw new Error("Arquivos embutidos não têm chave S3.");
       const inline = validateInlineMedia(m.url, m.kind, m.mimeType);
       m.mimeType = inline.mimeType;
@@ -338,7 +339,7 @@ export async function setThreadStatus(id: string, status: ThreadStatus) {
 export async function createAttachmentUpload(contentType: string, size: number) {
   return run(async () => {
     await ctx();
-    if (!hasStorage()) throw new Error("Configure o S3 para enviar anexos.");
+    if (!hasStorage()) throw new Error("Configure o armazenamento de mídia para enviar anexos.");
     return presignUpload("anexos", contentType, size);
   });
 }

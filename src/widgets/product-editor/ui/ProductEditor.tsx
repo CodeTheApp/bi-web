@@ -111,7 +111,7 @@ function ProductForm({ initial }: { initial: Product }) {
   );
   const [confirm, setConfirm] = useState(false);
   const [stockFor, setStockFor] = useState<StockTarget | null>(null);
-  const [slugEdited, setSlugEdited] = useState(false);
+  const [keepSlug, setKeepSlug] = useState(initial.status === "publicado");
 
   useEffect(() => {
     if (!dirty) return;
@@ -174,6 +174,7 @@ function ProductForm({ initial }: { initial: Product }) {
     onSuccess: (r, arg) => {
       const { status, product } = argOf(arg);
       setP((x) => ({ ...x, status, slug: r.slug }));
+      if (status === "publicado") setKeepSlug(true);
       setSaved(new Set(product.variants.map((v) => v.id)));
       setDirty(false);
       toast(
@@ -306,7 +307,7 @@ function ProductForm({ initial }: { initial: Product }) {
               Alterações não salvas
             </span>
           )}
-          {initial.status === "publicado" &&
+          {!dirty &&
             p.status === "publicado" &&
             p.variants.some(canSell) && (
               <a
@@ -354,7 +355,7 @@ function ProductForm({ initial }: { initial: Product }) {
                 value={p.title}
                 onChange={(e) => {
                   set("title", e.target.value);
-                  if (!slugEdited && initial.status !== "publicado")
+                  if (!keepSlug)
                     setP((x) => ({
                       ...x,
                       title: e.target.value,
@@ -381,7 +382,7 @@ function ProductForm({ initial }: { initial: Product }) {
                     aria-label="Endereço"
                     value={p.slug}
                     onChange={(e) => {
-                      setSlugEdited(true);
+                      setKeepSlug(true);
                       set(
                         "slug",
                         e.target.value

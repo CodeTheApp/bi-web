@@ -1,5 +1,5 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { createSupabaseServer } from "@/shared/api/supabase/server";
 
 /** Volta dos links de e-mail do Supabase (convite e nova senha) e abre a sessão. */
@@ -14,5 +14,9 @@ export async function GET(req: NextRequest) {
   let ok = false;
   if (code) ok = !(await db.auth.exchangeCodeForSession(code)).error;
   else if (tokenHash && type) ok = !(await db.auth.verifyOtp({ token_hash: tokenHash, type })).error;
-  return NextResponse.redirect(new URL(ok ? safeNext : "/admin/login?erro=link", url.origin));
+  const destination = new URL(ok ? safeNext : "/admin/login?erro=link", url.origin);
+  return new Response(null, {
+    status: 307,
+    headers: { Location: `${destination.pathname}${destination.search}${destination.hash}` },
+  });
 }

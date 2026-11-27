@@ -1,1 +1,1 @@
-export { default, generateStaticParams, generateMetadata } from "@/_pages/product";
+export { default, generateMetadata } from "@/_pages/product";

@@ -1,9 +1,53 @@
 "use client";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { useActionState, useState } from "react";
+import { Icon } from "@/shared/ui/admin/icons";
+import { useActionState, useId, useState } from "react";
 import { signIn } from "@/server/admin/actions";
 import { requestReset, setPassword } from "@/server/admin/auth";
+
+function PasswordField({ label, name, autoComplete, minLength }: {
+  label: string;
+  name: "password" | "password2";
+  autoComplete: "current-password" | "new-password";
+  minLength?: number;
+}) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  const toggleLabel = `${visible ? "Ocultar" : "Mostrar"} ${name === "password2" ? "confirmação da senha" : "senha"}`;
+
+  return (
+    <div className="f">
+      <label htmlFor={id}>{label}</label>
+      <div className="grid">
+        <Input
+          id={id}
+          className="in col-start-1 row-start-1 pe-12 [&::-ms-reveal]:hidden"
+          type={visible ? "text" : "password"}
+          name={name}
+          autoComplete={autoComplete}
+          autoCapitalize="none"
+          spellCheck={false}
+          minLength={minLength}
+          required
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="z-10 col-start-1 row-start-1 me-0.5 self-center justify-self-end"
+          style={{ height: 28, minHeight: 28 }}
+          aria-controls={id}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          onClick={() => setVisible((current) => !current)}
+        >
+          <Icon name={visible ? "eyeOff" : "eye"} />
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 export function LoginForm({ next, linkError }: { next: string; linkError: boolean }) {
   const [mode, setMode] = useState<"login" | "reset">("login");
@@ -21,10 +65,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
         E-mail
         <Input className="in" type="email" name="email" autoComplete="username" required />
       </label>
-      <label className="f">
-        Senha
-        <Input className="in" type="password" name="password" autoComplete="current-password" required />
-      </label>
+      <PasswordField label="Senha" name="password" autoComplete="current-password" />
       {state.error && <p className="err" role="alert">{state.error}</p>}
       <Button type="submit" style={{ justifyContent: "center", padding: 13 }} disabled={pending}>
         {pending ? "Entrando…" : "Entrar"}
@@ -58,14 +99,8 @@ export function PasswordForm() {
     <form action={action}>
       <h1>Crie sua senha</h1>
       <p>Use pelo menos 10 caracteres.</p>
-      <label className="f">
-        Nova senha
-        <Input className="in" type="password" name="password" autoComplete="new-password" required minLength={10} />
-      </label>
-      <label className="f">
-        Repita a senha
-        <Input className="in" type="password" name="password2" autoComplete="new-password" required minLength={10} />
-      </label>
+      <PasswordField label="Nova senha" name="password" autoComplete="new-password" minLength={10} />
+      <PasswordField label="Repita a senha" name="password2" autoComplete="new-password" minLength={10} />
       {state.error && <p className="err" role="alert">{state.error}</p>}
       <Button type="submit" style={{ justifyContent: "center", padding: 13 }} disabled={pending}>
         Salvar e entrar

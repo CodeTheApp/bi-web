@@ -11,7 +11,7 @@ Site institucional com animações de rolagem, galeria de projetos e loja com fa
 | Estado               | nuqs na URL, Zustand persist no navegador e TanStack Query para dados do servidor   |
 | Notificações         | Sileo, com um Toaster global e adaptador em `src/shared/lib/notify.ts`              |
 | Banco e autenticação | Supabase: Postgres, RLS, Auth e Realtime                                            |
-| Arquivos e e-mail    | S3/CloudFront; Resend e React Email                                                 |
+| Arquivos e e-mail    | S3/CloudFront ou Supabase Storage; Resend e React Email                              |
 | Tipografia           | Belleza e Montserrat no site; fontes de sistema no painel                           |
 
 ## Rodar no computador
@@ -21,7 +21,41 @@ npm install
 npm run dev        # http://localhost:3000 · painel em /admin
 ```
 
-Sem Supabase, o painel abre em demonstração no desenvolvimento. Conteúdo, mensagens e analytics de demonstração ficam em memória; catálogo e dados da loja usam arquivos locais em `data/`, fora do Git. O modo demo em produção exige `ADMIN_DEMO=1`. Copie `.env.example` para `.env.local` para configurar os serviços.
+Sem a URL e a chave pública do Supabase, o painel abre em demonstração no desenvolvimento. Cada espaço de demonstração guarda as seções da home, o catálogo e os dados da loja em `data/`, fora do Git. Outros dados de demonstração, como mensagens e projetos, ficam em memória. Para testar com login e persistência de todo o painel, use o Supabase local.
+
+### Painel com banco e login locais
+
+1. Abra o Docker e rode `supabase start` na raiz com a Supabase CLI 2.108 ou mais recente. Na primeira inicialização, a CLI aplica `supabase/migrations/` e carrega `supabase/seed.sql`. Use `supabase migration up --local` para aplicar novas migrações a uma instância que já existe.
+2. Crie `.env.local` com os valores locais de `supabase status`. Use a chave **Publishable** (ou `ANON_KEY`) para a variável pública e a chave **Secret** (ou `SERVICE_ROLE_KEY`) para a variável só do servidor. Para habilitar upload de fotos e vídeos no bucket incluído, copie o Access Key ID e o Secret Access Key da seção **Storage (S3)**.
+
+   ```dotenv
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=<chave pública local>
+   SUPABASE_SERVICE_ROLE_KEY=<chave de serviço local>
+   ADMIN_DEMO=0
+   S3_REGION=local
+   S3_ENDPOINT=http://127.0.0.1:54321/storage/v1/s3
+   S3_BUCKET=avaliacao-media
+   S3_ACCESS_KEY_ID=<access key id local do Storage>
+   S3_SECRET_ACCESS_KEY=<secret access key local do Storage>
+   NEXT_PUBLIC_MEDIA_BASE_URL=http://127.0.0.1:54321/storage/v1/object/public/avaliacao-media
+   ```
+
+3. No [Studio local](http://localhost:54323), crie um usuário confirmado em **Authentication → Users** com senha de pelo menos 10 caracteres. No **SQL Editor**, vincule o mesmo e-mail a um perfil da equipe:
+
+   ```sql
+   insert into public.profiles (id, name, role)
+   select id, 'Admin local', 'admin' from auth.users where email = 'admin@example.test'
+   on conflict (id) do nothing;
+   ```
+
+4. Reinicie `npm run dev` e entre em [localhost:3000/admin](http://localhost:3000/admin). Os convites e a recuperação do Supabase podem ser abertos na [caixa de e-mail local](http://localhost:54324).
+5. Em **Páginas**, o editor salva o rascunho automaticamente. Clique em **Publicar** para vê-lo em `/`. Em **Loja → Produtos**, salve um produto como publicado com uma variante ativa com saldo ou sob encomenda. Confira em `/loja` e no endereço do produto. O seed carrega o site institucional. Para carregar produtos no Supabase, crie-os pelo painel ou use **Importar planilha** com um usuário `admin`.
+
+Use `supabase stop` quando terminar de testar. Os dados locais são preservados ao parar a instância. O checkout usa pagamento simulado. Para testar o envio externo de mensagens, configure o Resend separadamente.
+
+Se o Next.js mostrar `Failed to open database` no cache do Turbopack em um volume externo, adicione `TURBOPACK_DISK_CACHE=0` ao `.env.local` e reinicie o servidor.
 
 Comandos: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run db:seed-sql` e `npm run catalog:import`.
 
@@ -74,7 +108,7 @@ Os cards oferecem adição direta à sacola quando existe uma única variante co
 - Pedidos, histórico de pagamento, clientes e movimentos de estoque ficam disponíveis no painel. O contato por WhatsApp permanece como alternativa de atendimento.
 - **Pagamento atual:** `src/server/shop/payments.ts` usa um provedor simulado. O fluxo de Pix/cartão pode ser demonstrado, mas a cobrança real ainda exige implementar um gateway.
 
-O editor de produto envia fotos e vídeos, seleciona da biblioteca, aceita links de vídeo, ordena mídias e controla capa, variante e visibilidade. A importação de produtos e mídia continua disponível para administradores. `npm run catalog:import -- data/produtos.csv data/videos.csv` gera o catálogo local; `data/` não é versionado.
+O editor de produto envia fotos e vídeos, seleciona da biblioteca, aceita links de vídeo, ordena mídias e controla capa, variante e visibilidade. A importação de produtos e mídia continua disponível para administradores. `npm run catalog:import -- data/produtos.csv data/videos.csv` gera o arquivo `data/catalogo.json` usado pela demonstração. Para importar no banco, use o painel conectado ao Supabase.
 
 ## Analytics, financeiro e relatórios
 
@@ -102,7 +136,7 @@ Aplique as migrações em ordem. Além dos esquemas iniciais de conteúdo, catá
 
 1. Crie o projeto (região **São Paulo**).
 2. Rode as migrações em `supabase/migrations/` (SQL Editor, na ordem do nome, ou `npx supabase db push`) e depois `supabase/seed.sql` para carregar o conteúdo inicial.
-3. **Authentication › Providers › Email:** desligue _Allow new users to sign up_. O acesso ao painel é só por convite.
+3. **Authentication › Providers › Email:** mantenha _Allow new users to sign up_ ligado se for testar o cadastro de compradores por código. O painel exige um perfil da equipe em `public.profiles`.
 4. **Primeiro admin:** em _Authentication › Users_ convide o seu e-mail e rode no SQL Editor:
    ```sql
    insert into public.profiles (id, name, role)
@@ -113,7 +147,7 @@ Aplique as migrações em ordem. Além dos esquemas iniciais de conteúdo, catá
 6. **Authentication › Email Templates** (convite e redefinição de senha): troque o link por
    `{{ .SiteURL }}/admin/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/admin/senha` (no de senha, `type=recovery`).
    Recomendado: configure o SMTP do Supabase com o Resend para esses e-mails saírem do domínio da marca.
-7. Variáveis: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` (esta só no servidor: formulário de contato, webhook e convites).
+7. Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`. A última fica no servidor para contato, checkout, administração de usuários e webhooks.
 8. Depois de criar o projeto, gere os tipos reais: `npx supabase gen types typescript --project-id <id> > src/shared/api/supabase/database.types.ts`.
 
 Visitantes leem o conteúdo público e visível. As ações de conteúdo e loja exigem uma pessoa da equipe; configurações, usuários e importação de planilhas têm verificações administrativas próprias. A autorização continua no servidor e nas políticas RLS.
@@ -152,6 +186,16 @@ Visitantes leem o conteúdo público e visível. As ações de conteúdo e loja 
 5. Variáveis: `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `NEXT_PUBLIC_MEDIA_BASE_URL`.
 
 O envio usa o File Upload do Kokonut, com fila por arquivo, progresso, cancelamento e nova tentativa. Imagens aceitas: JPG, PNG, WebP e AVIF; são otimizadas no navegador. Vídeos aceitos: MP4, WebM e MOV. Os limites do servidor ficam em `src/shared/lib/upload-policy.ts`: 15 MB para imagens e 100 MB para vídeos com S3. Sem armazenamento, o envio embutido de demonstração aceita até 2,5 MB. As fotos iniciais ficam em `public/img`.
+
+## Avaliação do cliente sem custo
+
+1. Crie um **projeto Supabase Free separado**. Aplique as migrações em ordem e rode `supabase/seed.sql` uma vez. Crie produtos fictícios, ou importe uma planilha própria para avaliação pelo painel. Use dados e mídias que possam aparecer na vitrine do teste.
+2. No **Render**, conecte o repositório, selecione **Web Service**, runtime **Node** e instância **Free**. Use Node 22 ou mais recente, build `npm ci && npm run build` e start `npm run start`. Cadastre no serviço as três variáveis do Supabase do passo anterior, `ADMIN_DEMO=0`, e a URL `https://<serviço>.onrender.com` em `NEXT_PUBLIC_SITE_URL`. As variáveis públicas precisam estar disponíveis no build.
+3. Para testar uploads, crie o bucket público `avaliacao-media` em **Storage** no Supabase. Ative o protocolo S3 em **Storage → Settings**, gere as credenciais S3 e copie o endpoint e a região do painel. Use esses valores em `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY` no Render. Defina `S3_BUCKET=avaliacao-media` e `NEXT_PUBLIC_MEDIA_BASE_URL=https://<projeto>.supabase.co/storage/v1/object/public/avaliacao-media`. O Supabase Free limita cada arquivo a 50 MB.
+4. Em **Authentication → URL Configuration**, aponte a **Site URL** para o Render e autorize o retorno `/admin/auth/confirm`. Crie uma conta confirmada para o avaliador em **Authentication → Users** e vincule-a a `public.profiles` com o papel `editor` para editar páginas, produtos e estoque. Use `admin` se a avaliação incluir usuários, configurações ou importação. Compartilhe a URL com `/admin/login` e a credencial temporária por um canal separado.
+5. Teste editar e publicar uma seção, alterar um produto e enviar uma imagem. Abra `/` e `/loja` em uma janela anônima para confirmar o que o visitante recebe. A vitrine da URL de avaliação é pública. Se também for avaliar o e-mail da loja ou convites enviados a destinatários externos, configure SMTP no Supabase e o template **Magic Link** com `{{ .Token }}` para o código da loja.
+
+O Render Free hiberna depois de 15 minutos sem tráfego. A primeira visita após hibernação pode levar cerca de um minuto. Use um workspace sem método de pagamento para que o Render suspenda o serviço ou os novos builds ao atingir as cotas, sem gerar cobrança extra. O Supabase Free pode pausar depois de uma semana com pouca atividade. O banco e os uploads ficam no Supabase durante reinícios do Render. Consulte os [limites do Render Free](https://render.com/docs/free), os [limites do Supabase Free](https://supabase.com/pricing) e a [configuração de SMTP do Supabase](https://supabase.com/docs/guides/auth/auth-smtp).
 
 ## Resend (e-mail)
 

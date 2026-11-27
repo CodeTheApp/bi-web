@@ -13,6 +13,8 @@ const s3 = () =>
     // reject the browser's non-empty upload with BadDigest.
     requestChecksumCalculation: "WHEN_REQUIRED",
     region: process.env.S3_REGION ?? "sa-east-1",
+    endpoint: process.env.S3_ENDPOINT || undefined,
+    forcePathStyle: Boolean(process.env.S3_ENDPOINT),
     credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID ?? "", secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? "" },
   }));
 

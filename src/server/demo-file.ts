@@ -23,6 +23,15 @@ export function readDemo<T>(name: string): T | null {
 
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
+/** Substitui o arquivo de estado inteiro de uma vez. */
+export function writeDemo(name: string, data: unknown) {
+  mkdirSync(dir(), { recursive: true });
+  const file = join(dir(), name);
+  const temporary = `${file}.${process.pid}.tmp`;
+  writeFileSync(temporary, JSON.stringify(data));
+  renameSync(temporary, file);
+}
+
 /** Grava logo depois da última mudança (agrupa várias mudanças seguidas numa escrita só). */
 export function writeDemoSoon(name: string, data: () => unknown) {
   const event = demoFileEvent(name);
@@ -32,10 +41,7 @@ export function writeDemoSoon(name: string, data: () => unknown) {
     name,
     setTimeout(() => {
       try {
-        mkdirSync(dir(), { recursive: true });
-        const file = join(dir(), name);
-        writeFileSync(`${file}.tmp`, JSON.stringify(data()));
-        renameSync(`${file}.tmp`, file);
+        writeDemo(name, data());
       } catch (e) {
         console.error(`[demo] não consegui gravar ${name}:`, e instanceof Error ? e.message : e);
       }

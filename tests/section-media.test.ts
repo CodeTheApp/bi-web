@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/server/demo-file", () => ({ readDemo: () => null, writeDemo: () => {} }));
 
 import { sectionSchema } from "@/entities/site-content";
 import { sectionUsesMedia } from "@/entities/site-content";
