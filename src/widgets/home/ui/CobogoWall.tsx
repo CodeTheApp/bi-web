@@ -1,19 +1,29 @@
-import { design } from "@/shared/lib/cobogo";
+const PATTERN_COLUMNS = 8;
+const PATTERN_ROWS = 4;
+const WALL_COLUMNS = 12;
+const WALL_ROWS = 3;
 
-/** O símbolo da marca se repete com as cores do padrão de cobogó. */
-export function CobogoWall({ cols = 12, rows = 3 }: { cols?: number; rows?: number }) {
-  const cells = [];
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const d = design(c, r);
-      const fg = d.alt && d.idx >= 4 ? "#F5B073" : d.fg;
-      cells.push(
-        <div className={`c feixe-mark${d.alt ? " c-dark" : ""}`} key={`${c}-${r}`} style={{ color: fg }} />,
-      );
-    }
+export function CobogoWall() {
+  const tiles = Array.from({ length: WALL_COLUMNS * WALL_ROWS }, (_, index) => {
+    const row = Math.floor(index / WALL_COLUMNS);
+    const column = index % WALL_COLUMNS;
+
+    // O arquivo do manual tem a composição na vertical. Cada recorte gira 90° no mosaico.
+    const sourceColumn = row;
+    const sourceRow = PATTERN_COLUMNS - 1 - (column % PATTERN_COLUMNS);
+    const x = (sourceColumn / (PATTERN_ROWS - 1)) * 100;
+    const y = (sourceRow / (PATTERN_COLUMNS - 1)) * 100;
+
+    return (
+      <div className={column < PATTERN_COLUMNS ? "c" : "c c-extended"} key={index}>
+        <span className="cobogo-tile" style={{ backgroundPosition: `${x}% ${y}%` }} />
+      </div>
+    );
+  });
+
   return (
     <div className="wall" id="wall" aria-hidden="true">
-      {cells}
+      {tiles}
     </div>
   );
 }

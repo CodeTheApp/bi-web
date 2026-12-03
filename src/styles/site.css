@@ -330,8 +330,8 @@ section{position:relative}
 .wall-sec .head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap;margin-bottom:clamp(50px,6vw,80px)}
 .wall-sec .head p{max-width:400px;color:var(--suave)}
 .wall{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(4px,.6vw,8px);padding:0 var(--gutter)}
-.wall .c{aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--linha);border-radius:2px;background:var(--bege)}
-.wall .c-dark{background:var(--marrom-escuro)}
+.wall .c{aspect-ratio:1;position:relative;overflow:hidden;border-radius:2px;background:var(--marrom-escuro)}
+.wall .cobogo-tile{position:absolute;inset:0;background-image:url(/img/cobogo-cor.svg);background-size:400% 800%;background-repeat:no-repeat;transform:rotate(90deg)}
 
 /* ================= PORTFÓLIO ================= */
 .port{padding:clamp(110px,12vw,180px) 0 clamp(60px,6vw,100px);background:var(--bege)}
@@ -448,7 +448,7 @@ form.sent .ok{opacity:1}
   .proj .media,.proj.rev .media{grid-column:1/-1;order:0}
   .proj .info,.proj.rev .info{grid-column:1/-1;order:1}
   .wall{grid-template-columns:repeat(8,1fr)}
-  .wall .c:nth-child(n+25){display:none}
+  .wall .c-extended{display:none}
   /* formas de trabalhar: rolagem lateral nativa */
   .modes .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-right:var(--gutter);scrollbar-width:none}
   .modes .track::-webkit-scrollbar{display:none}
