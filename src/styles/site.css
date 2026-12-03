@@ -329,8 +329,8 @@ section{position:relative}
 .wall-sec{padding:clamp(110px,12vw,180px) 0;overflow:hidden}
 .wall-sec .head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap;margin-bottom:clamp(50px,6vw,80px)}
 .wall-sec .head p{max-width:400px;color:var(--suave)}
-.wall{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(4px,.6vw,8px);padding:0 var(--gutter)}
-.wall .c{aspect-ratio:1;position:relative;overflow:hidden;border-radius:2px;background:var(--marrom-escuro)}
+.wall{display:grid;grid-template-columns:repeat(12,1fr);padding:0 var(--gutter)}
+.wall .c{aspect-ratio:1;position:relative}
 .wall .cobogo-tile{position:absolute;inset:0;background-image:url(/img/cobogo-cor.svg);background-size:400% 800%;background-repeat:no-repeat;transform:rotate(90deg)}
 
 /* ================= PORTFÓLIO ================= */
