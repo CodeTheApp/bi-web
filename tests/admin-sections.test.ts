@@ -21,6 +21,20 @@ afterEach(() => {
   files.clear();
 });
 
+describe("demo storefront settings", () => {
+  it("restores the saved storefront setting without enabling another workspace", async () => {
+    const repo = demoRepo();
+    const settings = await repo.settings();
+    expect(settings.store?.storefrontEnabled).toBe(false);
+    await repo.saveSettings({ ...settings, store: { ...settings.store!, storefrontEnabled: true } });
+    delete memory.__biDemo;
+
+    expect((await demoRepo().settings()).store?.storefrontEnabled).toBe(true);
+    setDemoDataMode("empty");
+    expect((await demoRepo().settings()).store?.storefrontEnabled).toBe(false);
+  });
+});
+
 describe("home section management", () => {
   it("changes order without publishing drafts or resetting order on later edits", async () => {
     const repo = demoRepo();

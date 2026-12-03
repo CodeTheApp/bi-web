@@ -1,9 +1,10 @@
 # Preferências da loja
 
-As opções são persistidas em `Settings.store`. Dados anteriores que não possuem esse objeto continuam usando o comportamento atual. O schema compartilhado é `storePreferencesSchema`, em `entities/store-settings`.
+As opções são persistidas em `Settings.store`. O schema compartilhado é `storePreferencesSchema`, em `entities/store-settings`. Configurações anteriores sem a opção de visibilidade deixam a loja pública desligada.
 
 | Preferência             | Padrão   | Efeito                                                                                                                                            |
 | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storefrontEnabled`     | `false`  | Exibe a vitrine, a sacola e os favoritos e habilita as rotas públicas da loja e da conta de cliente. O controle fica em **Configurações → Loja**. |
 | `deliveryEnabled`       | `true`   | Permite receber no endereço; retirada permanece disponível quando a entrega é desativada.                                                         |
 | `expressEnabled`        | `true`   | Inclui a opção expressa nas cotações.                                                                                                             |
 | `pickupEnabled`         | `true`   | Exibe retirada no checkout e permite confirmá-la no servidor.                                                                                     |
@@ -19,7 +20,7 @@ O schema impede desativar entrega e retirada ao mesmo tempo. Valores monetários
 
 `shippingOptions` e `placeOrder` leem as preferências persistidas no servidor e usam a mesma função de cotação. O limiar de frete grátis usa o subtotal após cupons. O checkout não aceita valores de frete, flags ou preferências enviados pelo navegador como autoridade. Quando uma configuração altera o total, a confirmação antiga é rejeitada antes de criar ou cobrar o pedido.
 
-O layout público passa apenas as preferências da loja ao `ShopProvider`. Checkout e medidor da sacola usam essa configuração. Endereço e prazo de retirada são salvos no snapshot de entrega do pedido; mudanças futuras não reescrevem pedidos anteriores.
+Com a loja ativa, o layout público passa as preferências ao `ShopProvider`. Checkout e medidor da sacola usam essa configuração. Endereço e prazo de retirada são salvos no snapshot de entrega do pedido; mudanças futuras não reescrevem pedidos anteriores.
 
 Parcelamento permanece somente informativo na aba Loja: o provedor atual é simulado, com a regra existente de até 10 parcelas e parcela mínima de R$ 100. Não foi criado um controle que sugira uma integração real de pagamento ou mude limites sem suporte completo do provedor.
 

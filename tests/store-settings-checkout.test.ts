@@ -31,7 +31,12 @@ vi.mock("@/server/admin/guard", () => ({
     }
   },
 }));
-import { placeOrder, shippingOptions } from "@/server/shop/actions";
+import {
+  favoriteProducts,
+  placeOrder,
+  setFavorite,
+  shippingOptions,
+} from "@/server/shop/actions";
 
 let preferences: StorePreferences;
 let snapshot: Record<string, unknown>;
@@ -66,7 +71,7 @@ const draft = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
-  preferences = { ...DEFAULT_STORE_PREFERENCES };
+  preferences = { ...DEFAULT_STORE_PREFERENCES, storefrontEnabled: true };
   mock.content.mockImplementation(async () => ({
     settings: { store: preferences },
   }));
@@ -128,6 +133,21 @@ beforeEach(() => {
 });
 
 describe("trusted store preferences in checkout", () => {
+  it("blocks direct storefront actions for older settings without an enable switch", async () => {
+    mock.content.mockResolvedValue({ settings: {} });
+    const unavailable = {
+      ok: false,
+      error: "A loja online está temporariamente indisponível.",
+    };
+    expect(await placeOrder(draft)).toEqual(unavailable);
+    expect(await shippingOptions(address.cep, draft.items)).toEqual(unavailable);
+    expect(await favoriteProducts(["product"])).toEqual(unavailable);
+    expect(await setFavorite("product", true)).toEqual(unavailable);
+    expect(mock.shop).not.toHaveBeenCalled();
+    expect(mock.catalog).not.toHaveBeenCalled();
+    expect(mock.charge).not.toHaveBeenCalled();
+  });
+
   it("uses persisted method availability and ignores browser-supplied preference overrides", async () => {
     preferences.pickupEnabled = false;
     expect(

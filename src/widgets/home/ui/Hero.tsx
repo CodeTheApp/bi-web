@@ -4,6 +4,7 @@ import { ArrowRight } from "@/shared/ui/icons/lucide";
 import { useEffect, useRef, useState } from "react";
 import type { Section } from "@/entities/site-content";
 import { gsap, onReady, prefersReduced } from "@/shared/ui/motion/engine";
+import type { CobogoStage } from "./hero3d";
 
 export type HeroSlide = { src: string; alt: string; credit: { title: string; place: string; href: string } | null };
 
@@ -11,17 +12,26 @@ export type HeroSlide = { src: string; alt: string; credit: { title: string; pla
 const DUR = 8000;
 
 /**
- * Hero editorial. Na entrada a luz "acende" como um dimmer (o escuro se dissolve e um brilho âmbar
- * aparece); as fotos dos projetos trocam devagar, com um zoom quase imperceptível.
+ * As peças do cobogó viram com o cursor e a rolagem, revelando as fotos dos projetos.
+ * A foto e o conteúdo editorial também funcionam sem WebGL.
  */
 export function Hero({ section, slides }: { section: Section; slides: HeroSlide[] }) {
   const root = useRef<HTMLElement>(null);
+  const cobogoLayer = useRef<HTMLDivElement>(null);
+  const stage = useRef<CobogoStage | null>(null);
+  const photo = useRef<string | undefined>(undefined);
   const [lit, setLit] = useState(false);
   const [i, setI] = useState(0);
   const [clock, setClock] = useState(0);
   const visible = useRef(true);
   const n = slides.length;
   const cur = slides[i] ?? slides[0];
+  const src = cur?.src;
+
+  useEffect(() => {
+    photo.current = src;
+    stage.current?.setPhoto(src);
+  }, [src]);
 
   // a luz acende quando a página está pronta
   useEffect(() => onReady(() => requestAnimationFrame(() => setLit(true))), []);
@@ -30,6 +40,7 @@ export function Hero({ section, slides }: { section: Section; slides: HeroSlide[
   useEffect(() => {
     if (n < 2 || prefersReduced()) return;
     const t = window.setTimeout(() => {
+      if (prefersReduced()) return;
       if (visible.current && !document.hidden) setI((x) => (x + 1) % n);
       else setClock((c) => c + 1); // fora da tela: espera mais uma rodada sem trocar
     }, DUR);
@@ -38,18 +49,47 @@ export function Hero({ section, slides }: { section: Section; slides: HeroSlide[
 
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
+    const layer = cobogoLayer.current;
+    if (!el || !layer) return;
     const io = new IntersectionObserver(([e]) => void (visible.current = e.isIntersecting));
     io.observe(el);
-    if (prefersReduced()) return () => io.disconnect();
-    // rolagem: a foto desce um pouco mais devagar que a página e o texto se apaga; nada fica preso
-    const ctx = gsap.context(() => {
-      gsap.to(".hero-stage", { yPercent: 8, ease: "none", scrollTrigger: { trigger: el, start: "top top", end: "bottom top", scrub: true } });
+    const media = gsap.matchMedia(el);
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      let active = true;
+      let progress = 0;
+      import("./hero3d").then(({ cobogo }) => {
+        if (!active) return;
+        const scene = cobogo(layer, el);
+        stage.current = scene;
+        scene.progress = progress;
+        scene.setPhoto(photo.current);
+      }).catch(() => {
+        // A foto de fundo cobre a área quando o navegador não consegue renderizar WebGL.
+      });
+      gsap.to(".hero-stage", {
+        yPercent: 8,
+        ease: "none",
+        scrollTrigger: {
+          trigger: el,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+          onUpdate: (trigger) => {
+            progress = trigger.progress;
+            if (stage.current) stage.current.progress = progress;
+          },
+        },
+      });
       gsap.fromTo(".hero-copy, .hero-foot", { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -24, ease: "none", immediateRender: false, scrollTrigger: { trigger: el, start: "top top", end: "60% top", scrub: true } });
-    }, el);
+      return () => {
+        active = false;
+        stage.current?.destroy();
+        stage.current = null;
+      };
+    });
     return () => {
       io.disconnect();
-      ctx.revert();
+      media.revert();
     };
   }, []);
 
@@ -62,6 +102,7 @@ export function Hero({ section, slides }: { section: Section; slides: HeroSlide[
             <img src={s.src} alt={k === i ? s.alt : ""} fetchPriority={k === 0 ? "high" : "low"} loading={k === 0 ? "eager" : "lazy"} />
           </div>
         ))}
+        <div className="hero-cobogo" ref={cobogoLayer} aria-hidden="true" />
       </div>
       <div className="hero-veil" />
       <div className="hero-glow" />

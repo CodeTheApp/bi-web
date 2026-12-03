@@ -24,6 +24,9 @@ vi.mock("@/server/catalog/public", () => ({
   CATALOG_TAG: "catalog",
 }));
 vi.mock("@/server/catalog/repo", () => ({ getCatalogRepo: vi.fn() }));
+vi.mock("@/server/content", () => ({
+  getContent: async () => ({ settings: { store: { storefrontEnabled: true } } }),
+}));
 vi.mock("@/server/shop/repo", () => ({ getShopRepo: mocks.getShop }));
 vi.mock("@/server/shop/payments", () => ({
   paymentProvider: () => ({ create: mocks.createPayment }),

@@ -8,6 +8,7 @@ import { installmentsFor } from "@/entities/order";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { canSell, variantLabel } from "@/entities/product";
+import type { StorePreferences } from "@/entities/store-settings";
 import { quoteShipping, pickupShippingChoice } from "@/entities/order";
 import {
   addressSchema,
@@ -30,8 +31,20 @@ import { getStorePreferences } from "./store-preferences";
 const email = z.string().trim().toLowerCase().email("Confira o e-mail.");
 const ids = z.array(z.string().min(1)).max(500);
 
-export async function shopSession() {
+async function runStore<T>(
+  action: (preferences: StorePreferences) => Promise<T>,
+) {
   return run(async () => {
+    const preferences = await getStorePreferences();
+    if (!preferences.storefrontEnabled) {
+      throw new Error("A loja online está temporariamente indisponível.");
+    }
+    return action(preferences);
+  });
+}
+
+export async function shopSession() {
+  return runStore(async () => {
     const shop = await getShopRepo();
     const [customer, favorites] = await Promise.all([
       shop.me(),
@@ -43,7 +56,7 @@ export async function shopSession() {
 
 /* ---------------- entrar ---------------- */
 export async function requestCode(input: string) {
-  return run(async () => {
+  return runStore(async () => {
     const shop = await getShopRepo();
     const r = await shop.sendCode(email.parse(input));
     return { demoCode: r.demoCode ?? null };
@@ -56,7 +69,7 @@ export async function confirmCode(
   code: string,
   localFavorites: string[] = [],
 ) {
-  return run(async () => {
+  return runStore(async () => {
     const shop = await getShopRepo();
     const c = await shop.verifyCode(
       email.parse(input),
@@ -76,7 +89,7 @@ export async function googleSignIn(
   demoName?: string,
   localFavorites: string[] = [],
 ) {
-  return run(async () => {
+  return runStore(async () => {
     const shop = await getShopRepo();
     const r = await shop.google(
       next.startsWith("/") ? next : "/conta",
@@ -95,24 +108,24 @@ export async function signOutCustomer() {
 
 /* ---------------- conta ---------------- */
 export async function saveProfile(input: unknown) {
-  return run(async () =>
+  return runStore(async () =>
     (await getShopRepo()).saveProfile(profileSchema.parse(input)),
   );
 }
 export async function saveAddress(input: unknown) {
-  return run(async () =>
+  return runStore(async () =>
     (await getShopRepo()).saveAddress(addressSchema.parse(input)),
   );
 }
 export async function removeAddress(id: string) {
-  return run(async () =>
+  return runStore(async () =>
     (await getShopRepo()).removeAddress(z.string().min(1).parse(id)),
   );
 }
 
 /* ---------------- favoritos ---------------- */
 export async function setFavorite(productId: string, on: boolean) {
-  return run(async () => {
+  return runStore(async () => {
     const shop = await getShopRepo();
     const id = z.string().min(1).parse(productId);
     return shop.setFavorites(on ? [id] : [], on ? [] : [id]);
@@ -121,7 +134,7 @@ export async function setFavorite(productId: string, on: boolean) {
 
 /** Produtos favoritos para a página de favoritos (também funciona sem login, com a lista do navegador). */
 export async function favoriteProducts(list: string[]) {
-  return run(async () => {
+  return runStore(async () => {
     const want = new Set(ids.parse(list));
     return (await getCatalog()).filter((p) => want.has(p.id));
   });
@@ -212,7 +225,7 @@ async function discountFor(
 }
 
 export async function quoteCart(input: Line[], couponCode = "") {
-  return run(async () => {
+  return runStore(async () => {
     const q = await quote(input);
     let coupon: CouponSnapshot | null = null;
     let couponError: string | null = null;
@@ -240,11 +253,8 @@ export async function shippingOptions(
   input: Line[],
   couponCode = "",
 ) {
-  return run(async () => {
-    const [q, preferences] = await Promise.all([
-      quote(input),
-      getStorePreferences(),
-    ]);
+  return runStore(async (preferences) => {
+    const q = await quote(input);
     const coupon = await discountFor(couponCode, q.subtotal);
     return quoteShipping(
       cep,
@@ -332,7 +342,7 @@ async function charge(
 }
 
 export async function placeOrder(input: unknown) {
-  return run(async () => {
+  return runStore(async (preferences) => {
     const shop = await getShopRepo();
     const me = await shop.me();
     if (!me) throw new Error("Entre na sua conta para finalizar.");
@@ -347,10 +357,7 @@ export async function placeOrder(input: unknown) {
         status: existing.status,
         payment: existing.payment,
       };
-    const [q, preferences] = await Promise.all([
-      quote(data.items),
-      getStorePreferences(),
-    ]);
+    const q = await quote(data.items);
     const coupon = await discountFor(data.couponCode, q.subtotal);
     const discountCents = coupon?.discountCents ?? 0;
     const netSubtotal = q.subtotal - discountCents;
@@ -467,7 +474,7 @@ export async function retryPayment(
   method: PaymentMethod,
   card?: unknown,
 ) {
-  return run(async () => {
+  return runStore(async () => {
     const shop = await getShopRepo();
     const o = await shop.myOrder(z.string().min(1).parse(orderId));
     if (!o) throw new Error("Pedido não encontrado.");
@@ -484,7 +491,7 @@ export async function retryPayment(
 
 /** Só no modo demonstração: faz de conta que o banco confirmou o Pix. */
 export async function simulatePixPaid(orderId: string) {
-  return run(async () => {
+  return runStore(async () => {
     if (!paymentProvider().simulated)
       throw new Error("Disponível só no modo demonstração.");
     const shop = await getShopRepo();
@@ -496,11 +503,11 @@ export async function simulatePixPaid(orderId: string) {
 }
 
 export async function myOrders() {
-  return run(async () => (await getShopRepo()).myOrders());
+  return runStore(async () => (await getShopRepo()).myOrders());
 }
 
 export async function myOrder(orderId: string) {
-  return run(async () =>
+  return runStore(async () =>
     (await getShopRepo()).myOrder(z.string().min(1).parse(orderId)),
   );
 }

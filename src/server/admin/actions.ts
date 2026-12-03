@@ -382,9 +382,12 @@ export async function saveSettings(input: unknown) {
     const current = await repo.settings();
     const s = mergeSettings(current, input);
     await repo.saveSettings(s);
-    await repo.log("Configurações atualizadas");
     publishSite(TAGS.content);
     revalidatePath("/", "layout");
+    if (Boolean(current.store?.storefrontEnabled) !== s.store.storefrontEnabled) {
+      revalidatePath("/sitemap.xml");
+    }
+    await repo.log("Configurações atualizadas");
     return s;
   });
 }

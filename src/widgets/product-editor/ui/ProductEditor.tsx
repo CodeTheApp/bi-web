@@ -61,7 +61,13 @@ import {
 import { MoneyInput } from "@/features/manage-products/client";
 import { StockDialog, type StockTarget } from "@/features/manage-stock/client";
 
-export function ProductEditor({ id }: { id: string }) {
+export function ProductEditor({
+  id,
+  storefrontEnabled,
+}: {
+  id: string;
+  storefrontEnabled: boolean;
+}) {
   const q = useQuery({
     queryKey: ["product", id],
     queryFn: ({ signal }) => unwrap(getProductAdmin(id, { signal })),
@@ -78,7 +84,13 @@ export function ProductEditor({ id }: { id: string }) {
     ) : (
       <Skeleton h={500} />
     );
-  return <ProductForm key={q.data.id} initial={q.data} />;
+  return (
+    <ProductForm
+      key={q.data.id}
+      initial={q.data}
+      storefrontEnabled={storefrontEnabled}
+    />
+  );
 }
 
 const blankVariant = (options: string[]): Variant => ({
@@ -94,7 +106,13 @@ const blankVariant = (options: string[]): Variant => ({
   legacyName: "",
 });
 
-function ProductForm({ initial }: { initial: Product }) {
+function ProductForm({
+  initial,
+  storefrontEnabled,
+}: {
+  initial: Product;
+  storefrontEnabled: boolean;
+}) {
   const router = useRouter();
   const qc = useQueryClient();
   const toast = useToast();
@@ -307,7 +325,8 @@ function ProductForm({ initial }: { initial: Product }) {
               Alterações não salvas
             </span>
           )}
-          {!dirty &&
+          {storefrontEnabled &&
+            !dirty &&
             p.status === "publicado" &&
             p.variants.some(canSell) && (
               <a

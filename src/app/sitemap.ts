@@ -8,11 +8,16 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.brasiliailuminacao
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (demoAllowed()) await connection();
-  const [{ projects }, products] = await Promise.all([getContent(), getCatalog()]);
-  return [
+  const { projects, settings } = await getContent();
+  const pages: MetadataRoute.Sitemap = [
     { url: `${SITE}/`, changeFrequency: "monthly", priority: 1 },
-    { url: `${SITE}/loja`, changeFrequency: "weekly", priority: 0.9 },
     ...projects.map((p) => ({ url: `${SITE}/projetos/${p.slug}`, changeFrequency: "yearly" as const, priority: 0.7 })),
+  ];
+  if (!settings.store?.storefrontEnabled) return pages;
+  const products = await getCatalog();
+  return [
+    ...pages,
+    { url: `${SITE}/loja`, changeFrequency: "weekly", priority: 0.9 },
     ...products.map((p) => ({ url: `${SITE}/loja/${p.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
   ];
 }

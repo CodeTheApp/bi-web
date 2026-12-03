@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServer } from "@/shared/api/supabase/server";
+import { requireStorefront } from "@/server/shop/store-preferences";
 
 /** Volta do login com Google (Supabase): abre a sessão e devolve a pessoa para onde estava. */
 export async function GET(req: NextRequest) {
+  await requireStorefront();
   const url = req.nextUrl;
   const next = url.searchParams.get("next") ?? "/conta";
   // só caminhos do próprio site, nunca outro domínio

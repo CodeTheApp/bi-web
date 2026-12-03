@@ -7,7 +7,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { Switch } from "@/shared/ui/switch";
-import { Truck, MapPin, CreditCard } from "@/shared/ui/icons/lucide";
+import { Truck, MapPin, CreditCard, ShoppingBag } from "@/shared/ui/icons/lucide";
 import {
   daysDraftValue,
   validDaysDraft,
@@ -197,6 +197,31 @@ export function StoreSettingsFields({
   ) => onChange({ ...preferences, [key]: next });
   return (
     <div className="store-settings-fields">
+      <section className="store-settings-section">
+        <div className="store-settings-heading">
+          <ShoppingBag size={17} aria-hidden="true" />
+          <div>
+            <h3>Visibilidade no site</h3>
+            <p>A gestão da loja continua disponível no painel.</p>
+          </div>
+        </div>
+        <div className="store-settings-switch">
+          <div>
+            <b id="store-visibility-label">Exibir loja no site</b>
+            <small id="store-visibility-help">
+              Desligue para ocultar a vitrine, a sacola e os favoritos e
+              suspender o acesso às páginas da loja. Salve para aplicar.
+            </small>
+          </div>
+          <Switch
+            aria-labelledby="store-visibility-label"
+            aria-describedby="store-visibility-help"
+            checked={preferences.storefrontEnabled}
+            disabled={disabled}
+            onCheckedChange={(next) => change("storefrontEnabled", next)}
+          />
+        </div>
+      </section>
       <section className="store-settings-section">
         <div className="store-settings-heading">
           <Truck size={17} />

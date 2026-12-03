@@ -25,6 +25,9 @@ vi.mock("@/server/catalog/public", () => ({
 vi.mock("@/server/catalog/repo", () => ({
   getCatalogRepo: async () => ({ sell: state.sell }),
 }));
+vi.mock("@/server/content", () => ({
+  getContent: async () => ({ settings: { store: { storefrontEnabled: true } } }),
+}));
 vi.mock("@/server/shop/payments", () => ({
   paymentProvider: () => ({ simulated: true }),
 }));

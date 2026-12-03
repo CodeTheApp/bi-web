@@ -6,9 +6,11 @@ import { brandOf, companyOf, igLink, waLink } from "@/entities/site-content";
 export function Footer({
   settings,
   projects,
+  storefrontEnabled,
 }: {
   settings: Settings;
   projects: Project[];
+  storefrontEnabled: boolean;
 }) {
   const year = new Date().getFullYear();
   const brand = brandOf(settings);
@@ -38,9 +40,11 @@ export function Footer({
             <li>
               <a href="/#portfolio">Portfólio</a>
             </li>
-            <li>
-              <a href="/loja">Loja</a>
-            </li>
+            {storefrontEnabled && (
+              <li>
+                <a href="/loja">Loja</a>
+              </li>
+            )}
             <li>
               <a href="/#contato">Contato</a>
             </li>

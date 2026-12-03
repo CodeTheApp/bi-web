@@ -9,6 +9,8 @@ import { pickupShippingChoice, quoteShipping } from "@/entities/order";
 describe("store preference compatibility", () => {
   it("keeps all current shipping defaults when the optional settings are absent", () => {
     expect(normalizeStorePreferences()).toEqual(DEFAULT_STORE_PREFERENCES);
+    expect(normalizeStorePreferences({ preparationDays: 2 }).storefrontEnabled).toBe(false);
+    expect(normalizeStorePreferences({ storefrontEnabled: true }).storefrontEnabled).toBe(true);
     expect(quoteShipping("70040-010", 50000, 1)).toEqual([
       {
         id: "retirada",

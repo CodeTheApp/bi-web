@@ -25,33 +25,6 @@ import { PageMotion } from "@/shared/ui/motion/PageMotion";
 import { paragraphs, rich } from "@/shared/lib/rich";
 import { brandOf, companyOf, igLink, waLink } from "@/entities/site-content";
 
-// Peças decorativas das formas de trabalhar (combinações dos quartos de círculo do manual)
-const TILES = [
-  [
-    ["q-br"],
-    ["q-bl", "var(--ambar-golden)"],
-    ["q-tr", "var(--marrom-calmo)"],
-    ["q-tl"],
-  ],
-  [
-    ["h-b", "var(--marrom-intenso)"],
-    ["q-bl"],
-    ["q-tr", "var(--marrom-calmo)"],
-    ["h-t", "var(--ambar-golden)"],
-  ],
-  [
-    ["q-tl", "var(--marrom-calmo)"],
-    ["q-tr"],
-    ["q-bl", "var(--ambar-golden)"],
-    ["q-br", "var(--marrom-intenso)"],
-  ],
-  [
-    ["h-t"],
-    ["q-br", "var(--marrom-intenso)"],
-    ["q-tl", "var(--ambar-golden)"],
-    ["h-b", "var(--marrom-calmo)"],
-  ],
-] as const;
 const MODE_CTA = [
   "Quero o projeto",
   "Quero só o projeto",
@@ -229,15 +202,7 @@ export function HomeContentView({
                     <span className="n">{nn(i)}</span>
                     {i === 0 && <span className="tag">Mais completa</span>}
                   </div>
-                  <div className="tile" style={{ marginTop: 34 }}>
-                    {TILES[i % TILES.length].map(([cls, bg], k) => (
-                      <i
-                        key={k}
-                        className={cls}
-                        style={bg ? { background: bg } : undefined}
-                      />
-                    ))}
-                  </div>
+                  <span className="mode-symbol feixe-mark" aria-hidden="true" />
                   <h3>{it.title}</h3>
                   <p>{rich(it.text)}</p>
                   {last ? (

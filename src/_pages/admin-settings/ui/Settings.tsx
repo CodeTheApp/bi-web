@@ -389,7 +389,7 @@ function Form({
             <section className="card pad">
               <div className="settings-card-heading">
                 <h2>Operação da loja</h2>
-                <p>Entrega, retirada e orientações exibidas no checkout.</p>
+                <p>Visibilidade da loja, entrega e retirada.</p>
               </div>
               <StoreSettingsFields
                 value={s.store}

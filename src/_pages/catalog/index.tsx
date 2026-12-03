@@ -10,8 +10,10 @@ import { CATEGORIES } from "@/entities/product";
 import { waLink } from "@/entities/site-content";
 import { getCatalog } from "@/server/catalog/public";
 import { getContent } from "@/server/content";
+import { requireStorefront } from "@/server/shop/store-preferences";
 
 export async function generateMetadata({ searchParams }: PageProps<"/loja">): Promise<Metadata> {
+  await requireStorefront();
   const s = readState(await searchParams);
   const cat = CATEGORIES.find((c) => c.slug === s.categoria);
   return {
@@ -24,6 +26,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/loja">): Pr
 }
 
 export default async function LojaPage({ searchParams }: PageProps<"/loja">) {
+  await requireStorefront();
   const s = readState(await searchParams);
   const [all, { settings }] = await Promise.all([getCatalog(), getContent()]);
   const r = browse(all, s);

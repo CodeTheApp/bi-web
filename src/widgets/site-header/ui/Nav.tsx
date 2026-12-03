@@ -12,12 +12,20 @@ const LINKS = [
   ["/#servicos", "Serviços"],
   ["/#luminotecnico", "Luminotécnico"],
   ["/#portfolio", "Portfólio"],
-  ["/loja", "Loja"],
 ] as const;
 
 /** Transparente no topo; após rolar, usa uma superfície própria e volta ao subir. */
-export function Nav({ settings }: { settings: Settings }) {
+export function Nav({
+  settings,
+  storefrontEnabled,
+}: {
+  settings: Settings;
+  storefrontEnabled: boolean;
+}) {
   const { instagram, whatsapp } = settings;
+  const links = storefrontEnabled
+    ? [...LINKS, ["/loja", "Loja"] as const]
+    : LINKS;
   const brand = brandOf(settings);
   const company = companyOf(settings);
   const [open, setOpen] = useState(false);
@@ -112,14 +120,14 @@ export function Nav({ settings }: { settings: Settings }) {
           </picture>
         </a>
         <ul>
-          {LINKS.map(([href, label]) => (
+          {links.map(([href, label]) => (
             <li key={href}>
               <a href={href}>{label}</a>
             </li>
           ))}
         </ul>
         <div className="nav-end">
-          <NavShop />
+          {storefrontEnabled && <NavShop />}
           <a className="btn cta" href="/#contato">
             Fale conosco{" "}
             <ArrowRight
@@ -143,7 +151,7 @@ export function Nav({ settings }: { settings: Settings }) {
           </button>
         </div>
         <nav className="mmenu" aria-hidden={!open}>
-          {LINKS.map(([href, label]) => (
+          {links.map(([href, label]) => (
             <a
               className="big"
               href={href}
@@ -160,7 +168,9 @@ export function Nav({ settings }: { settings: Settings }) {
           >
             Fale conosco
           </a>
-          <MobileShopLinks onNavigate={() => setOpen(false)} />
+          {storefrontEnabled && (
+            <MobileShopLinks onNavigate={() => setOpen(false)} />
+          )}
           <div className="meta">
             <span>
               {instagram}

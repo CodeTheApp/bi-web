@@ -1,5 +1,5 @@
 import "server-only";
-import { normalizeSettings, normalizeSectionOrder, SECTION_KEYS, SECTION_NAMES, sectionSchema, type SectionKey } from "@/entities/site-content";
+import { normalizeSettings, normalizeSectionOrder, SECTION_KEYS, SECTION_NAMES, sectionSchema, settingsSchema, type SectionKey } from "@/entities/site-content";
 import { seedContent } from "@/entities/site-content";
 import { canonicalMediaCategory, DEFAULT_MEDIA_CATEGORIES, initialMediaCategory, mediaCategories, mediaCategoryKey, mediaCategoryNameSchema, mediaName } from "@/entities/media";
 import { sectionUsesMedia } from "@/entities/site-content";
@@ -12,7 +12,7 @@ import { readDemo, writeDemo } from "@/server/demo-file";
 
 /**
  * Modo demonstração: dados de exemplo para testar o painel sem Supabase.
- * Seções da home são gravadas no disco local. O restante deste repositório vive em memória.
+ * Seções da home e configurações são gravadas no disco local.
  */
 export type DemoStore = Store;
 type Store = {
@@ -88,6 +88,7 @@ function seed(): Store {
 const clone = <T,>(x: T): T => structuredClone(x);
 const g = globalThis as unknown as { __biDemo?: Store; __biDemoEmpty?: Store };
 const sectionFile = (mode: DemoDataMode) => `demo-workspace-sections-${mode}.json`;
+const settingsFile = (mode: DemoDataMode) => `demo-workspace-settings-${mode}.json`;
 const DEMO_ID = "u1";
 const defaultIdentity: Me = { id: DEMO_ID, name: "Camila de Lelis", email: "camila@brasiliailuminacao.com.br", role: "admin" };
 const currentUser = (store: Store): Me => {
@@ -127,12 +128,18 @@ function restoreSections(mode: DemoDataMode, defaults: SectionRow[]): SectionRow
   return normalizeSectionOrder([...savedRows.keys()]).map((key) => savedRows.get(key) ?? defaultRows.get(key)!);
 }
 
+function restoreSettings(mode: DemoDataMode) {
+  const saved = settingsSchema.safeParse(readDemo<unknown>(settingsFile(mode)));
+  return normalizeSettings(saved.success ? saved.data : seedContent.settings);
+}
+
 /** Examples preserve the existing store. Empty lists and edits live in a separate workspace. */
 export function getDemoAdminStore(mode: DemoDataMode = getDemoDataMode()): Store {
   if (mode === "examples") {
     if (!g.__biDemo) {
       const store = seed();
       store.sections = restoreSections(mode, store.sections);
+      store.settings = restoreSettings(mode);
       g.__biDemo = store;
     }
     seedUsers(g.__biDemo);
@@ -140,7 +147,7 @@ export function getDemoAdminStore(mode: DemoDataMode = getDemoDataMode()): Store
   }
   if (!g.__biDemoEmpty) {
     const sections = restoreSections(mode, SECTION_KEYS.map((key) => initialSection(key, mode)));
-    g.__biDemoEmpty = { sections, settings: clone(seedContent.settings), projects: [], media: [], mediaCategoryNames: [], testimonials: [], faqs: [], threads: [], users: [], log: [], identity: clone(currentUser(getDemoAdminStore("examples"))) };
+    g.__biDemoEmpty = { sections, settings: restoreSettings(mode), projects: [], media: [], mediaCategoryNames: [], testimonials: [], faqs: [], threads: [], users: [], log: [], identity: clone(currentUser(getDemoAdminStore("examples"))) };
   }
   return g.__biDemoEmpty;
 }
@@ -217,7 +224,9 @@ export function demoRepo(): AdminRepo {
 
     settings: async () => clone(normalizeSettings(S.settings)),
     async saveSettings(s) {
-      S.settings = normalizeSettings(s);
+      const settings = normalizeSettings(s);
+      writeDemo(settingsFile(mode), settings);
+      S.settings = settings;
     },
 
     projects: async () => clone(S.projects),

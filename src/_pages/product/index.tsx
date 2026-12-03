@@ -9,6 +9,7 @@ import { CATEGORIES, optionName, SPEC_FIELDS, type PublicProduct } from "@/entit
 import { coverOf } from "@/entities/product";
 import { getProductPage } from "@/server/catalog/public";
 import { getContent } from "@/server/content";
+import { requireStorefront } from "@/server/shop/store-preferences";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.brasiliailuminacao.com.br";
 
@@ -19,6 +20,7 @@ function summary(p: PublicProduct) {
 }
 
 export async function generateMetadata({ params }: PageProps<"/loja/[slug]">): Promise<Metadata> {
+  await requireStorefront();
   const { slug } = await params;
   const hit = await getProductPage(slug);
   if (!hit) return {};
@@ -32,6 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/loja/[slug]">): P
 }
 
 export default async function ProductPage({ params }: PageProps<"/loja/[slug]">) {
+  await requireStorefront();
   const { slug } = await params;
   const hit = await getProductPage(slug);
   if (!hit) notFound();

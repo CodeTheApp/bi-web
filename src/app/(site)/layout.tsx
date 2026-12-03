@@ -16,16 +16,24 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
   // No demo, as páginas publicadas e os produtos mudam durante a execução do servidor.
   if (demoAllowed()) await connection();
   const { settings, projects } = await getContent();
-  return (
-    <ShopProvider storePreferences={settings.store}>
+  const storefrontEnabled = settings.store?.storefrontEnabled === true;
+  const site = (
+    <>
       <script dangerouslySetInnerHTML={{ __html: boot }} />
-      <Nav settings={settings} />
+      <Nav settings={settings} storefrontEnabled={storefrontEnabled} />
       {children}
-      <Footer settings={settings} projects={projects} />
+      <Footer
+        settings={settings}
+        projects={projects}
+        storefrontEnabled={storefrontEnabled}
+      />
       <WhatsAppButton settings={settings} />
-      <ShopLayers />
+      {storefrontEnabled && <ShopLayers />}
       <SmoothScroll />
       <SiteAnalyticsTracker />
-    </ShopProvider>
+    </>
   );
+  return storefrontEnabled ? (
+    <ShopProvider storePreferences={settings.store}>{site}</ShopProvider>
+  ) : site;
 }

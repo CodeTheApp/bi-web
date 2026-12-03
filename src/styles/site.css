@@ -146,11 +146,12 @@ section{position:relative}
 
 /* ===== Home ===== */
 
-/* ================= HERO =================
-   Editorial e calmo: fotos de projetos em transição lenta, a luz "acende" como um dimmer
-   na entrada, tipografia fina. Sem pin, sem 3D. */
+/* ================= HERO ================= */
 .hero{position:relative;height:100svh;min-height:600px;background:var(--preto);color:var(--branco);overflow:hidden}
 .hero-stage{position:absolute;inset:0}
+.hero-cobogo,.hero-cobogo canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.hero-cobogo canvas{opacity:0;transition:opacity .65s var(--ease)}
+.hero-cobogo canvas.ready{opacity:1}
 .hero-slide{position:absolute;inset:0;opacity:0;transition:opacity 2s cubic-bezier(.4,0,.2,1)}
 .hero-slide.on{opacity:1}
 .hero-slide img{width:100%;height:100%;object-fit:cover;transform:scale(1.05)}
@@ -254,15 +255,18 @@ section{position:relative}
 .mcard.feat{background:var(--marrom-escuro);color:var(--branco);--suave:rgba(255,251,251,.7)}
 .mcard.feat h3{color:var(--branco)} .mcard.feat .ulink,.mcard.feat .n{color:var(--ambar-golden)}
 .mcard .tag{font:600 10px/1 var(--texto);letter-spacing:.22em;text-transform:uppercase;padding:9px 13px;border-radius:999px;background:var(--ambar);color:var(--marrom-escuro)}
-.tile{width:64px;height:64px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transition:transform .9s var(--ease)}
-.tile i{display:block;background:var(--ambar)}
+.feixe-mark::before{content:"";display:block;width:var(--feixe-width,60%);height:var(--feixe-height,76%);background:currentColor;mask:url(/img/feixe.svg) center/contain no-repeat}
+.mode-symbol{width:56px;height:64px;margin-top:34px;display:grid;align-items:center;justify-items:start;--feixe-width:44px;--feixe-height:56px;color:var(--ambar-queimado)}
+.mcard.feat .mode-symbol{color:var(--ambar-golden)}
+.mcard:nth-of-type(3n) .mode-symbol{color:var(--marrom-calmo)}
+.mcard:nth-of-type(4n) .mode-symbol{color:var(--marrom-intenso)}
+@media (prefers-reduced-motion:no-preference){
+  .mode-symbol::before{transition:transform .55s var(--ease)}
+  .mcard:hover .mode-symbol::before,.mcard:focus-within .mode-symbol::before{transform:rotate(14deg) scale(1.09)}
+}
 .modes .prog{display:none;margin:44px var(--gutter) 0;height:2px;background:var(--linha);position:relative;overflow:hidden}
 .modes .prog i{position:absolute;inset:0;background:var(--ambar);transform:scaleX(0);transform-origin:left}
 .modes .head{padding:0 var(--gutter);margin-bottom:46px;display:none}
-
-/* formas cobogó (peças dos padrões da marca) */
-.q-tl{border-top-left-radius:100%}.q-tr{border-top-right-radius:100%}.q-bl{border-bottom-left-radius:100%}.q-br{border-bottom-right-radius:100%}
-.h-t{border-radius:100% 100% 0 0/100% 100% 0 0}.h-b{border-radius:0 0 100% 100%/0 0 100% 100%}
 
 /* ================= CAMILA ================= */
 .camila{padding:clamp(120px,13vw,200px) 0}
@@ -326,8 +330,8 @@ section{position:relative}
 .wall-sec .head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap;margin-bottom:clamp(50px,6vw,80px)}
 .wall-sec .head p{max-width:400px;color:var(--suave)}
 .wall{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(4px,.6vw,8px);padding:0 var(--gutter)}
-.wall .c{aspect-ratio:1;position:relative}
-.wall .c svg{position:absolute;inset:0;width:100%;height:100%;display:block;will-change:transform;border-radius:2px}
+.wall .c{aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--linha);border-radius:2px;background:var(--bege)}
+.wall .c-dark{background:var(--marrom-escuro)}
 
 /* ================= PORTFÓLIO ================= */
 .port{padding:clamp(110px,12vw,180px) 0 clamp(60px,6vw,100px);background:var(--bege)}
@@ -464,6 +468,12 @@ form.sent .ok{opacity:1}
 .reduced .hero .rise{opacity:1;transform:none;transition:none}
 .reduced .hero-slide img{animation:none;transform:none}
 .reduced .step{opacity:1}
+@media (prefers-reduced-motion:reduce){
+  .hero-cobogo,.hero-dim{display:none}
+  .hero .rise{opacity:1;transform:none;transition:none}
+  .hero-slide,.hero.lit .hero-credit .k,.hero.lit .hero-credit .t{animation:none;transition:none}
+  .hero-slide.on img,.hero-index .bar i.run{animation:none;transform:none}
+}
 
 /* ===== Página de projeto ===== */
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const storePreferencesSchema = z
   .object({
+    storefrontEnabled: z.boolean().default(false),
     deliveryEnabled: z.boolean().default(true),
     expressEnabled: z.boolean().default(true),
     pickupEnabled: z.boolean().default(true),

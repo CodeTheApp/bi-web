@@ -51,7 +51,7 @@ Sem a URL e a chave pública do Supabase, o painel abre em demonstração no des
    ```
 
 4. Reinicie `npm run dev` e entre em [localhost:3000/admin](http://localhost:3000/admin). Os convites e a recuperação do Supabase podem ser abertos na [caixa de e-mail local](http://localhost:54324).
-5. Em **Páginas**, o editor salva o rascunho automaticamente. Clique em **Publicar** para vê-lo em `/`. Em **Loja → Produtos**, salve um produto como publicado com uma variante ativa com saldo ou sob encomenda. Confira em `/loja` e no endereço do produto. O seed carrega o site institucional. Para carregar produtos no Supabase, crie-os pelo painel ou use **Importar planilha** com um usuário `admin`.
+5. Em **Páginas**, o editor salva o rascunho automaticamente. Clique em **Publicar** para vê-lo em `/`. Em **Loja → Produtos**, salve um produto como publicado com uma variante ativa com saldo ou sob encomenda. Para testar o catálogo público, ative **Exibir loja no site** em **Configurações → Loja** e clique em **Salvar alterações**. Confira em `/loja` e no endereço do produto. O seed carrega o site institucional. Para carregar produtos no Supabase, crie-os pelo painel ou use **Importar planilha** com um usuário `admin`.
 
 Use `supabase stop` quando terminar de testar. Os dados locais são preservados ao parar a instância. O checkout usa pagamento simulado. Para testar o envio externo de mensagens, configure o Resend separadamente.
 
@@ -97,6 +97,8 @@ A biblioteca permite nome, descrição acessível, categoria cadastrada, busca e
 A galeria pública de cada projeto usa o **Lightbox Grid** do Kokonut, sem a antiga faixa “Em cena”. Imagens abrem inteiras, com navegação, Escape, gestos e acesso ao original. A biblioteca e as galerias de edição têm visualização ampliada, zoom de imagem e reprodução de vídeo. Arquivar preserva arquivos; exclusões e remoções usam confirmação, Hold Button ou ações reversíveis conforme o fluxo.
 
 ## Loja e checkout
+
+Por padrão, a loja pública fica desligada. Administradores controlam a visibilidade em **Configurações → Loja → Exibir loja no site**. Com a loja desligada, as URLs públicas de compra e da conta de cliente retornam 404. A gestão da loja segue em `/admin/loja`.
 
 Os cards oferecem adição direta à sacola quando existe uma única variante com preço válido. Peças com variantes levam à escolha de opções na página do produto; peças sem preço disponível levam à consulta. A adição usa o mesmo estado persistido da loja e abre a sacola.
 

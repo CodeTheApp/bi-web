@@ -47,6 +47,26 @@ export function HomeScenes({ stepCaptions }: { stepCaptions: string[] }) {
       }
 
       const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const stamp = document.querySelector<SVGElement>(".camila .badge .spin");
+        if (stamp) {
+          gsap.to(stamp, {
+            rotation: 360,
+            ease: "none",
+            scrollTrigger: { trigger: stamp.closest(".camila"), start: "top bottom", end: "bottom top", scrub: true },
+          });
+        }
+
+        gsap.utils.toArray<HTMLElement>(".mcard .mode-symbol").forEach((symbol, i) => {
+          gsap.fromTo(symbol, { rotation: i % 2 ? 18 : -18, scale: 0.85 }, {
+            rotation: 0,
+            scale: 1,
+            ease: "power2.out",
+            scrollTrigger: { trigger: symbol, start: "top 96%", end: "top 68%", scrub: true },
+          });
+        });
+      });
+
       mm.add("(min-width: 981px) and (min-height: 560px)", () => {
         const lumiPin = document.getElementById("lumiPin");
         if (!lumiPin) return;
